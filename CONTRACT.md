@@ -773,3 +773,8 @@ Verified through this contract only. No check has been run.
 | A13 | Compatible upgrades keep consumer code and history working |
 
 The design's criteria OBS-A01 to OBS-A13 give the full detail and gates.
+
+
+## Scheduler native signals
+
+Observer bound to authorised Scheduler native Health/reporting queries supplies qualified source health and declared versioned instruments to submitSourceHealth and submitTelemetry. Stable observationId, instrument/version and observedAt are from actual observation; backlog count, oldest due age, technical duration and outcome count only when complete/current. Partial/unknown values are missing, never zero; use health state and safe omissions instead. Labels use approved owner/handler/state tokens, no payload, source subject or exception. Receipt acceptance is telemetry intake only; no authority, domain completion or Audit custody. Scheduler remains independent of the downstream consumer. Optional scheduling of Observability's own bounded tasks uses Scheduler general Contribution with exact scope and owner-provided eligibility/classification; no reverse package dependency.
