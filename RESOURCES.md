@@ -73,7 +73,7 @@ Informative: they explain provider intent where no complete public contract is p
 |---|---|---|
 | Notifications design | Notice delivery | [services-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/services/notifications/services-record.md) |
 | Workflow design | Procedure outcomes | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/workflow/capability-record.md) |
-| Help design | Help resolution | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/help/capability-record.md) |
+| Help design | Help resolution | [presentation-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/presentation/help/presentation-record.md) |
 | Localisation design | Translation workflow | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/localisation/capability-record.md) |
 | Privacy design | Constraints | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/privacy/capability-record.md) |
 | Legal Compliance design | Constraints and holds | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/legal-compliance/capability-record.md) |
