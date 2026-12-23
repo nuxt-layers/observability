@@ -53,14 +53,14 @@ Informative record of the public contracts this contract was reconciled against.
 | identity | Tenant and group references | [CONTRACT.md](https://github.com/nuxt-layers/identity/blob/master/CONTRACT.md) |
 | configuration | Settings | [CONTRACT.md](https://github.com/nuxt-layers/configuration/blob/master/CONTRACT.md) |
 | audit | Evidence | [CONTRACT.md](https://github.com/nuxt-layers/audit/blob/master/CONTRACT.md) |
-| privacy | Constraints (partial facets) | [CONTRACT.md](https://github.com/nuxt-layers/privacy/blob/master/CONTRACT.md) |
+| privacy | Constraints; monitoring signals | [CONTRACT.md](https://github.com/nuxt-layers/privacy/blob/master/CONTRACT.md) |
 | legal-compliance | Constraints | [CONTRACT.md](https://github.com/nuxt-layers/legal-compliance/blob/master/CONTRACT.md) |
 | policy | Governance (partial facet) | [CONTRACT.md](https://github.com/nuxt-layers/policy/blob/master/CONTRACT.md) |
 | logging | Diagnostics (proposed) | [CONTRACT.md](https://github.com/nuxt-layers/logging/blob/master/CONTRACT.md) |
 | message-queue | Event custody and measurements | [CONTRACT.md](https://github.com/nuxt-layers/message-queue/blob/master/CONTRACT.md) |
 | caching | Cache and measurements | [CONTRACT.md](https://github.com/nuxt-layers/caching/blob/master/CONTRACT.md) |
 | reporting | Projections and measurements | [CONTRACT.md](https://github.com/nuxt-layers/reporting/blob/master/CONTRACT.md) |
-| scheduler | External trigger (partial facet) | [CONTRACT.md](https://github.com/nuxt-layers/scheduler/blob/master/CONTRACT.md) |
+| scheduler | External trigger; monitoring signals | [CONTRACT.md](https://github.com/nuxt-layers/scheduler/blob/master/CONTRACT.md) |
 | temporal-gateway | Example of a technical producer | [CONTRACT.md](https://github.com/nuxt-layers/temporal-gateway/blob/master/CONTRACT.md) |
 | theme-manager | Semantic theme | [CONTRACT.md](https://github.com/nuxt-layers/theme-manager/blob/master/CONTRACT.md) |
 | help | Native help contribution | [CONTRACT.md](https://github.com/nuxt-layers/help/blob/master/CONTRACT.md) |
@@ -75,8 +75,6 @@ Informative: they explain provider intent where no complete public contract is p
 | Notifications design | Notice delivery | [services-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/services/notifications/services-record.md) |
 | Workflow design | Procedure outcomes | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/workflow/capability-record.md) |
 | Localisation design | Translation workflow | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/localisation/capability-record.md) |
-| Privacy design | Constraints | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/privacy/capability-record.md) |
-| Scheduler design | Triggers | [services-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/services/scheduler/services-record.md) |
 
 ## Infrastructure
 
