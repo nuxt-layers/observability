@@ -45,7 +45,7 @@ await migrateObservability({ pool: migrationPool, runtimeRole: 'observability_ru
 export const observability = await composeObservability({
   mode: 'operational', installationId,
   database: { pool: runtimePool },
-  clock, timeAssurance, resolveCaller, resolveProducer, decide,
+  clock, timeAssurance, resolveCaller, resolveProducer, resolveRequester, decide,
   digest: { policy, authority },
   settings, evidence, governance, // required in operational mode
 })
@@ -101,6 +101,7 @@ type Caller = {
   tenantId: Id | null; subjectId: Id | null; actor: 'person' | 'service'
   assurance: { level: 'aal1' | 'aal2' | null; phishingResistant: boolean
     authenticatedAt: Instant; phishingResistantAt: Instant | null }
+  context?: unknown   // opaque host value, passed unchanged to ports; never stored, logged or returned
 }
 type Scope = { installationId: Id } & (
   | { kind: 'installation' }
@@ -120,6 +121,8 @@ interface CompositionOptions {
   timeAssurance(): Promise<TimeAssurance>
   resolveCaller(event: unknown): Promise<Caller | null>  // HTTP requests
   resolveProducer(sourceId: Token): Promise<Caller | null> // recorders
+  resolveRequester?(requester: { subjectId: Id; tenantId: Id | null; actor: Caller['actor'] }):
+    Promise<Caller | null>   // current authority for deferred work; required when operational
   decide(caller: Caller, action: PermissionName, resource: PermissionResource):
     Promise<{ allowed: boolean; reason: string }>        // Authorisation; throws and unknowns deny
   digest: { policy: Policy; authority: Authority }       // Cryptographic types; profile sha256-v1
@@ -127,11 +130,11 @@ interface CompositionOptions {
   evidence?: EvidencePort                                // required when operational
   governance?: GovernancePort                            // required where an operation needs it
   diagnostic?: { settings?: Partial<Settings> }
-  definitions?: { sources: SourceDefinition[]; instruments: InstrumentDefinition[] } // trusted, idempotent
+  definitions?: Definitions                              // trusted, idempotent
   diagnostics?: { record(fact: DiagnosticFact): void }   // Logging; never blocks or throws
   events?: { handoff(event: ObservabilityEvent): Promise<'accepted' | 'refused' | 'unknown'> }
   notices?: NoticePort
-  cache?: CachePort
+  cache?: CachePort                                      // Caching handle for observability.queries
   providers?: Readonly<Record<Id, TelemetryProvider>>    // keyed by provider-reference
   recorder?: { flushSeconds?: number }                   // default 10, 1–60
   presentation?: boolean                                 // default false
@@ -140,12 +143,17 @@ interface CompositionOptions {
 ```
 
 ```ts
+type Definitions = { scope: Scope; sources: SourceDefinition[]; instruments: InstrumentDefinition[]
+  objectives?: ObjectiveDefinition[]; rules?: RuleDefinition[] }[]
+type SettingsContext = { kind: 'platform' } | { kind: 'tenant'; tenantId: Id }
 interface SettingsPort {
-  resolve(context: { kind: 'platform' } | { kind: 'tenant'; tenantId: Id }, keys: readonly string[]):
+  resolve(context: SettingsContext, keys: readonly string[]):
     Promise<ScopeEffectiveAnswer>   // Configuration's answer; all keys from one revision
-  requestChange(caller: Caller, change: { context: { kind: 'platform' } | { kind: 'tenant'; tenantId: Id }
-    changes: readonly { key: string; value: unknown }[]; expectedRevision: string; reason: Token; requestId: Id }):
-    Promise<{ status: 'effective' | 'pending' | 'refused' | 'unknown'; changeRef?: Id; code?: string }>
+  read(caller: Caller, context: SettingsContext):
+    Promise<{ digests: Readonly<Record<string, string>> }>   // the values a change is based on
+  requestChange(caller: Caller, change: { context: SettingsContext; set: Readonly<Record<string, unknown>>
+    expected: Readonly<Record<string, string | null>>; reasonCode: Token; requestId: Id }):
+    Promise<{ status: 'effective' | 'pending' | 'refused' | 'conflicted' | 'unknown'; changeRef?: Id; code?: string }>
 }
 interface EvidencePort {
   submit(input: { actor: Caller | 'system'; scope: Scope; assertion: AuditAssertion }):
@@ -167,11 +175,7 @@ interface NoticePort {
     Promise<{ status: 'handed-off' | 'refused' | 'unconfirmed'; reference?: Id }>
   status(reference: Id): Promise<{ status: 'pending' | 'delivered' | 'failed' | 'unknown' }>
 }
-interface CachePort {
-  get(key: string): Promise<string | undefined>
-  set(key: string, value: string, ttlSeconds: number, tag: string): Promise<void>
-  invalidate(tag: string): Promise<boolean>   // false disables caching
-}
+type CachePort = Pick<CacheHandle<string>, 'lookup' | 'store' | 'invalidate'>   // Caching's types
 interface TelemetryProvider {
   export(batch: ProviderBatch, signal: AbortSignal):
     Promise<{ accepted: number; rejected: number; outcome: 'committed' | 'refused' | 'unknown' }>
@@ -223,7 +227,7 @@ interface Observability {
 
   getPipeline(call: Call<{ stage?: Stage }>): Promise<Result<PipelineStatus>>
   getSettings(call: Call<{}>): Promise<Result<SettingsView>>
-  changeSettings(call: Call<Command & { changes: Partial<Settings>; reason: Token }>): Promise<Result<SettingsChange>>
+  changeSettings(call: Call<Idempotent & { set: Partial<Settings>; expected: Record<string, string | null>; reason: Token }>): Promise<Result<SettingsChange>>
 
   getDataOperations(call: Call<ListQuery & { kind?: OperationKind; state?: OperationState; range?: Range }>): Promise<Result<Page<DataOperation>>>
   getDataOperation(call: Call<{ operationId: Id }>): Promise<Result<DataOperation>>
@@ -234,7 +238,7 @@ interface Observability {
   setHold(call: Call<Idempotent & { selection: Selection; authorityRef: Id; reason: Token; until?: Instant }>): Promise<Result<Hold>>
   releaseHold(call: Call<Command & { holdId: Id; authorityRef: Id; reason: Token }>): Promise<Result<Hold>>
   requestMigration(call: Call<Idempotent & { sourceRef: Id; targetRef: Id; selection: Selection; purpose: Token }>): Promise<Result<DataOperation>>
-  withdrawProvider(call: Call<Command & { providerRef: Id; reason: Token }>): Promise<Result<DataOperation>>
+  withdrawProvider(call: Call<Idempotent & { expectedRevision: string; providerRef: Id; reason: Token }>): Promise<Result<DataOperation>>
   requestReplay(call: Call<Idempotent & { replay: { kind: 'evaluation'; selection: Selection } | { kind: 'events'; eventIds: readonly Id[] } }>): Promise<Result<DataOperation>>
   cancelOperation(call: Call<Command & { operationId: Id; reason: Token }>): Promise<Result<DataOperation>>
   reconcileOperation(call: Call<Command & { operationId: Id }>): Promise<Result<DataOperation>>
@@ -253,7 +257,8 @@ interface Observability {
 ### Calls and results
 
 ```ts
-type Call<I> = { caller: Caller; scope: ScopeSelector; correlationId?: Id; signal?: AbortSignal; input: I }
+type Call<I> = { caller: Caller; scope: ScopeSelector; correlationId?: Id; signal?: AbortSignal
+  confirmed?: true; input: I }
 type ScopeSelector = { kind: 'installation' } | { kind: 'tenant'; groupId?: Id; resource?: ResourceRef }
 type Idempotent = { requestId: Id }                    // idempotency key
 type Command = Idempotent & { expectedRevision: number }
@@ -383,6 +388,7 @@ type ObjectiveDefinition = {
   windowSeconds: number; minimumCoverage: number; minimumSamples: number; lifecycle: 'active' | 'retired'
 }
 type Objective = ObjectiveDefinition & { scope: Scope; revision: number; effectiveFrom: Instant }
+type ObjectiveSummary = Objective & { latest: ObjectiveResult | null }
 type ObjectiveResult = { objectiveId: Token; revision: number; window: Range
   eligible: number | null; good: number | null; ratio: number | null; target: number
   allowedBad: number | null; consumedBad: number | null; remaining: number | null
@@ -420,7 +426,8 @@ type SourceSummary = Source & { health: Health; lastObservedAt?: Instant; covera
 type SourceDetail = SourceSummary & { instruments: readonly Instrument[]; limitations: readonly Limitation[] }
 type RetiredDefinition = { kind: 'source' | 'instrument'; id: Token; revision: number; affectedRules: readonly Token[]; affectedObjectives: readonly Token[] }
 type Overview = { mode: 'operational' | 'diagnostic'; range: Range; health: Health; sources: readonly SourceSummary[]
-  objectives: readonly ObjectiveResult[]; activeAlerts: readonly Alert[]; pipeline: PipelineStatus; limitations: readonly Limitation[] }
+  objectives: readonly ObjectiveResult[]; activeAlerts?: readonly Alert[]; pipeline?: PipelineStatus
+  limitations: readonly Limitation[] }  // alerts and pipeline only with their own read permission, else 'withheld'
 type Stage = 'intake' | 'storage' | 'aggregation' | 'evaluation' | 'outbox' | 'delivery' | 'export' | 'retention'
 type PipelineStatus = { mode: 'operational' | 'diagnostic'; observedAt: Instant; stages: readonly {
   stage: Stage; health: Health; accepted: number | null; duplicate: number | null; rejected: number | null
@@ -428,7 +435,8 @@ type PipelineStatus = { mode: 'operational' | 'diagnostic'; observedAt: Instant;
   lagSeconds: number | null; usage?: { used: number; limit: number; unit: string }
   lastSuccessAt?: Instant; lastFailureAt?: Instant; providerRef?: Id }[] }
 type SettingsView = { mode: 'operational' | 'diagnostic'; revision: string
-  values: readonly { key: keyof Settings; value: unknown; source: 'default' | 'platform' | 'tenant' | 'composition' }[] }
+  values: readonly { key: keyof Settings; value: unknown; source: 'default' | 'platform' | 'tenant' | 'composition' }[]
+  digests: Record<string, string> }  // send as `expected`; a key with no digest is sent as null
 type SettingsChange = { status: 'effective' | 'pending' | 'refused' | 'unknown'; changeRef?: Id }
 type Settings = Record<string, number | boolean | string> // keys and types as in Settings
 
@@ -482,7 +490,7 @@ type Readiness = { state: 'initialising' | 'ready' | 'degraded' | 'unavailable' 
 | `worker:execute` | high | executeDueWork | service only |
 | `worker:relay` | high | relayCommittedEvents, outbox | service only |
 
-*Step-up* means phishing-resistant AAL2 within five minutes (or stricter policy), explicit confirmation and any verified procedure governance requires. Observability checks assurance itself as well as calling `decide`, on every operation, before each deferred effect and before disclosing a result. Resource types passed to `decide` are the permission's resource part; `attributes.targetKind` names the object. A service never holds human critical authority or approves its own change. Installation scope is not a tenant wildcard, and installation operators get no tenant telemetry from it.
+*Step-up* means phishing-resistant AAL2 within five minutes (or stricter policy), explicit confirmation and any verified procedure governance requires. Confirmation is `confirmed: true` on the call (HTTP header `Observability-Confirm: true`); every critical operation except `validateRule` and `downloadExport` refuses without it as `invalid-input` with `field: 'confirmed'`. Observability checks assurance itself as well as calling `decide`, on every operation, before each deferred effect and before disclosing a result. Resource types passed to `decide` are the permission's resource part; `attributes.targetKind` names the object and is the one declared fact. A `decide` reason of `step-up` is reported as `insufficient-assurance`. A service never holds human critical authority or approves its own change. Installation scope is not a tenant wildcard, and installation operators get no tenant telemetry from it.
 
 ## Screens
 
@@ -558,7 +566,7 @@ Bodies are the operation's `input` as JSON; unknown fields and versions are refu
 
 Lifecycle: `initialising` → `ready` ⇄ `degraded` → `unavailable`; `stopping` from any. Start validates bindings, schema version, settings, time and access ports and recovers checkpoints, jobs, receipts and outbox before `ready`. `shutdown` stops intake, finishes admitted transactions, checkpoints and releases within 30 seconds; unconfirmed work is reconciled at next start. Monitoring unavailability never blocks a producer's own transaction.
 
-**Diagnostic mode** keeps at most one hour, 64 MiB, 10 sources and 1,000 series in memory, needs no database, settings or evidence port and takes sources and instruments from `definitions`. It supports submitTelemetry, submitSourceHealth, getReceipt, source, instrument, objective, rule and alert reads, getOverview, queryMetrics, traces, getPipeline, getSettings and rule evaluation in memory. Everything else is `mode-unsupported`. Authentication and `decide` still apply. Every status response and screen labels the mode.
+**Diagnostic mode** keeps at most one hour, 64 MiB, 10 sources and 1,000 series in memory, needs no database, settings or evidence port and takes sources and instruments from `definitions`. It takes objectives and rules from `definitions` too. It supports submitTelemetry, submitSourceHealth, getReceipt, source, instrument, objective, rule and alert reads, getOverview, queryMetrics, traces, getPipeline, getSettings and rule evaluation in memory. Everything else is `mode-unsupported`. Authentication and `decide` still apply. Every status response and screen labels the mode.
 
 ### Calculations
 
@@ -591,7 +599,7 @@ A rule change starts a new evaluation revision, closes superseded pending episod
 - Commands compare `expectedRevision` and apply atomically, or `revision-conflict`. Evaluation uses one fenced owner per scope, rule revision and window, committing checkpoint, transition and event together.
 - Cursors are bound to query, scope, caller and policy revision, expire after 15 minutes and are not a snapshot. Query ranges default to one hour; at most 31 days, or 7 days for raw traces, and never beyond retention.
 - Schedules: evaluate every 60 seconds, retention hourly, relay, delivery and recovery at most every 30 seconds, readiness at most every 60 seconds. Missed intervals are marked unknown, never filled in. One fenced execution per scope and task.
-- Jobs: `accepted` → `running` → `completed`, `partially-completed`, `failed`, `cancelled`, `blocked` or `unconfirmed`. `blocked` and `unconfirmed` leave only by `reconcileOperation`. Work runs in slices of at most 30 seconds, default deadline 15 minutes, at most 24 hours. Transient failures retry with the same identity from 1 second doubling to 5 minutes, at most eight attempts, then `blocked`. Validation, authority and revision refusals are not retried. Cancellation stops at a safe checkpoint and never undoes committed effects. Authority, scope and policy are rechecked before every consequential step.
+- Jobs: `accepted` → `running` → `completed`, `partially-completed`, `failed`, `cancelled`, `blocked` or `unconfirmed`. `blocked` and `unconfirmed` leave only by `reconcileOperation`. Work runs in slices of at most 30 seconds, default deadline 15 minutes, at most 24 hours. Transient failures retry with the same identity from 1 second doubling to 5 minutes, at most eight attempts, then `blocked`. Validation, authority and revision refusals are not retried. Cancellation stops at a safe checkpoint and never undoes committed effects. Authority, scope and policy are rechecked before every consequential step, using a fresh `resolveRequester` answer; `null` or a refusal leaves the job `blocked`.
 - A `signal` abort or timeout proves nothing about commitment; look up the receipt or operation.
 
 ### Degraded operation
@@ -695,7 +703,7 @@ Events are committed with their change to an owner outbox and relayed at least o
 | `replay`, `operation.control` | 13 | controlled |
 | `access.denied` | 2, 11 | controlled |
 
-Critical effects (export, import, erasure, hold, release, provider change) require `accepted` custody before the effect. Controlled ones may proceed on an approved durable `pending` guarantee. Terminal assertions are committed with the local effect and reconciled. Without required evidence the action is refused or held. A metric, log or transport acknowledgement is never an evidence receipt.
+`protected-access` is recorded for `listTraces`, `getTrace` and every installation-scope read. Critical effects (export, import, erasure, hold, release, provider change) require `accepted` custody before the effect. Controlled ones may proceed on an approved durable `pending` guarantee. Terminal assertions are committed with the local effect and reconciled. Without required evidence the action is refused or held. A metric, log or transport acknowledgement is never an evidence receipt.
 
 **Diagnostics.** `DiagnosticFact` is `{ schemaVersion: 1, code, severity: 'info'|'warn'|'error', scope, occurredAt, correlationId?, operation?, stage?, safeCode?, count?, certainty }`. Codes (prefix `observability.`): `intake.rejected`, `intake.limited`, `coverage.degraded`, `delivery.unconfirmed`, `policy.refused` (warn); `evaluation.failed`, `storage.failed`, `worker.failed`, `provider.failed`, `unexpected` (error); `recovery.completed`, `lifecycle.changed` (info). Repeats are rate limited. A failing sink is counted locally and never logged recursively.
 
@@ -731,17 +739,25 @@ Observability imports only Clock, Error Normalisation, UUID Generator and Crypto
 | Theme Manager, shared UI | Optional presentation | Published |
 | Reporting, Caching, Audit, Message Queue, others | Provides intake (`recorder`, HTTP) and qualified queries | This document |
 
+### Provider mappings
+
+Host adapters, within the composition limit. None has been verified against an implementation.
+
+| Provider | Mapping |
+|---|---|
+| Authorisation | `resolveCaller` keeps the provider's `CallerAssertion` in `Caller.context`; `decide` sends it with a `ResourceDescriptor` of owner `observability`, the resource's type, id and facts, no public or guest eligibility. Installation scope maps to domain 2; tenant scope to domain 3 with `groupId`, or the tenant's root group when none is named |
+| Audit | `submit(event, assertion)`: the adapter carries actor and scope in `event` for `resolveProducer`, never in the assertion. `person` is actor kind `human`, `system` is `automated`. Installation scope is `installation-system`; tenant is `tenant`, or `group` with `ownerGroupId` when `groupId` is set. Receipt status maps unchanged |
+| Configuration | `resolve` is `resolveScopeEffective` with `atomicRequired: true`; `read` returns `ScopeView.digests`; `requestChange` sends a `ConfigurationChangeRequest` (`justification.reasonCode`, UUID `requestId`). Applied is `effective`, pending `pending`, rejected `refused`, conflicted `revision-conflict` |
+| Message Queue | `handoff` builds an `MqClaim`: producer `observability`, `eventId`, resource `{owner: 'observability', type: aggregate.type, id: aggregate.id}`, scope as for Audit with the owning group. `verifyCommitted` uses `outbox.verify`; its checkpoint calls `outbox.checkpoint` with the custody ID. Accepted or duplicate custody is `accepted` |
+| Caching | `observabilityCacheContribution` (from `/contracts`) declares `observability.queries`, revision 1: classification `confidential`, `subjectTagged: false`, partitions installation and tenant, audience `principal`, inputs `queryDigest` and `policyRevision`, TTL `query-cache-seconds` up to 60, consistency `installation`, `invalidationBoundSeconds` 15, `revocationSensitive: true`, tier `shared`. Only metric and objective results are cached; a refused or failing namespace is a miss |
+
 **Open reconciliations.** None blocks building against this contract with substitutes; each must be closed before the named real integration.
 
 | Item | Open point |
 |---|---|
-| Authorisation, IAM Integration | Map `Caller` and `PermissionResource` to `CallerAssertion` and `ResourceDescriptor`, including service producers and `groupId` |
-| Audit, Configuration | Confirm adapter mapping of actor, receipts and expected revision |
-| Privacy, Legal Compliance, Policy | Full constraint and procedure facets for monitoring actions |
-| Message Queue | Scope and source-claim mapping for outbox handoff |
-| Caching | Namespace and handle binding for query caching |
-| Reporting | Report-source adapter for Observability projections |
+| Privacy, Legal Compliance, Policy | Publish constraint and procedure facets that cover monitoring actions, for `governance` |
 | Notifications, Workflow, Help, Localisation | Confirm `NoticePort`, procedure outcome and resource assembly once published |
+| Reporting | Its `ReportSource` needs snapshot and watermark semantics that monitoring queries do not offer. Reporting can call the query operations through a host adapter; a native projection is a later compatible addition |
 | Producers | Each declares its source and instrument definitions |
 
 ## Compatibility and versioning

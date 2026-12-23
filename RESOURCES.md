@@ -97,7 +97,7 @@ Normative for resource selection.
 
 ## Standards
 
-Normative where the contract or design names the format or target; entries marked informative are not. Links other than UCUM are taken from the architecture resource register; none was re-retrieved in this review, so verify them before relying on them for acceptance.
+Normative where the contract or design names the format or target; entries marked informative are not. Links other than UCUM are taken from the architecture resource register. On 2026-12-23 the OpenTelemetry and OWASP ASVS links were retrieved and matched; the other hosts could not be reached from the review environment, so verify those before relying on them for acceptance.
 
 | Entry | Used for | Verified reference |
 |---|---|---|

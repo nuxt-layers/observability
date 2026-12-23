@@ -266,6 +266,11 @@
       "purpose": "Verified producer identity of a recorder."
     },
     {
+      "port": "resolveRequester",
+      "optional": true,
+      "purpose": "Current authority for deferred work; required in operational mode."
+    },
+    {
       "port": "decide",
       "optional": false,
       "purpose": "Access decisions, failing closed."
