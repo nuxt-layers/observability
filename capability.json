@@ -124,8 +124,7 @@
     },
     {
       "capability": "LegalCompliance",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "^1",
       "optional": true,
       "interfaces": [
         "qualified-constraint"
@@ -212,8 +211,7 @@
     },
     {
       "capability": "Help",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "^1",
       "optional": true,
       "interfaces": [
         "contextual-help"

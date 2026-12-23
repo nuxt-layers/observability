@@ -12,7 +12,7 @@
 
 "Must" states a requirement on the implementation or a host. The approved design is *Observability conceptual design*; it and the shared rules are entries in [RESOURCES.md](RESOURCES.md). This contract is the public surface; anything not listed is private.
 
-**Contents:** [Install](#install) · [Settings](#settings) · [Host passes](#host-passes) · [Client and server functions](#client-and-server-functions) · [Permissions](#permissions) · [Screens](#screens) · [Headless surface](#headless-surface) · [You will hit this](#you-will-hit-this) · [Behaviour](#behaviour) · [Errors](#errors) · [Events, evidence and diagnostics](#events-evidence-and-diagnostics) · [Security and ownership](#security-and-ownership) · [Relationships](#relationships-with-other-artefacts) · [Compatibility](#compatibility-and-versioning) · [Substitutes](#test-substitutes) · [Acceptance](#acceptance)
+**Contents:** [Install](#install) · [Settings](#settings) · [Host passes](#host-passes) · [Client and server functions](#client-and-server-functions) · [Permissions](#permissions) · [Screens](#screens) · [Headless surface](#headless-surface) · [You will hit this](#you-will-hit-this) · [Behaviour](#behaviour) · [Errors](#errors) · [Events, evidence and diagnostics](#events-evidence-and-diagnostics) · [Security and ownership](#security-and-ownership) · [Relationships](#relationships-with-other-artefacts) · [Compatibility](#compatibility-and-versioning) · [Substitutes](#test-substitutes) · [Acceptance](#acceptance) · [Scheduler signals](#scheduler-native-signals) · [Privacy binding](#privacy-monitoring-signal-binding-target-additive)
 
 ## Install
 
@@ -247,6 +247,7 @@ interface Observability {
   relayCommittedEvents(call: Call<{ limit?: number }>): Promise<Result<readonly { eventId: Id; custody: 'accepted' | 'pending' | 'unknown' }[]>>
 
   recorder(sourceId: Token): Recorder
+  privacy: PrivacyBinding.PrivacySignalsPort   // see Privacy monitoring signal binding
   tasks(): readonly { name: TaskName; every: number; run(): Promise<Result<WorkSummary>> }[]
   outbox: { verify(eventId: Id): Promise<ObservabilityEvent | null>; checkpoint(eventId: Id, custodyRef: Id): Promise<void> }
   readiness(): Promise<Readiness>
@@ -733,9 +734,11 @@ Observability imports only Clock, Error Normalisation, UUID Generator and Crypto
 | UUID Generator, Cryptographic | Consumes `generateUuid`, `generateDigest` | Published target |
 | Authentication, Authorisation, IAM Integration | Consumes caller and decisions through `resolveCaller`, `resolveProducer`, `decide` | Published target |
 | Configuration, Audit | Consumes settings; submits evidence | Published target |
-| Privacy, Legal Compliance, Policy | Consumes constraints and procedure through `governance` | Partial facets only |
+| Legal Compliance | Consumes constraints through `governance` | Published target |
+| Privacy, Policy | Consumes constraints and procedure through `governance` | Partial facets only |
 | Logging, Message Queue, Caching, Scheduler | Optional diagnostics, transport, cache, external trigger of `tasks` | Published target, some proposed or partial |
-| Notifications, Workflow, Help, Localisation | Optional notices, procedure, help and translation | Not published |
+| Help | Contributes native help | Published target |
+| Notifications, Workflow, Localisation | Optional notices, procedure and translation | Not published |
 | Theme Manager, shared UI | Optional presentation | Published |
 | Reporting, Caching, Audit, Message Queue, others | Provides intake (`recorder`, HTTP) and qualified queries | This document |
 
@@ -749,14 +752,17 @@ Host adapters, within the composition limit. None has been verified against an i
 | Audit | `submit(event, assertion)`: the adapter carries actor and scope in `event` for `resolveProducer`, never in the assertion. `person` is actor kind `human`, `system` is `automated`. Installation scope is `installation-system`; tenant is `tenant`, or `group` with `ownerGroupId` when `groupId` is set. Receipt status maps unchanged |
 | Configuration | `resolve` is `resolveScopeEffective` with `atomicRequired: true`; `read` returns `ScopeView.digests`; `requestChange` sends a `ConfigurationChangeRequest` (`justification.reasonCode`, UUID `requestId`). Applied is `effective`, pending `pending`, rejected `refused`, conflicted `revision-conflict` |
 | Message Queue | `handoff` builds an `MqClaim`: producer `observability`, `eventId`, resource `{owner: 'observability', type: aggregate.type, id: aggregate.id}`, scope as for Audit with the owning group. `verifyCommitted` uses `outbox.verify`; its checkpoint calls `outbox.checkpoint` with the custody ID. Accepted or duplicate custody is `accepted` |
+| Legal Compliance | `governance.constraints` calls `getQualifiedConstraints` with the action, subject and time. `permitted` is `permitted`, `restricted` is `refused`, indeterminate or unavailable is `unknown`; an active hold sets `holdActive`. Its `measurements` port maps to a recorder as Audit's does |
+| Help | The package ships `help/manifest.json` (schema version 1) and topic files, exports `./help/*` and declares a `native-help` resource with namespace `observability` and `access: 'protected'`. No dependency on Help |
 | Caching | `observabilityCacheContribution` (from `/contracts`) declares `observability.queries`, revision 1: classification `confidential`, `subjectTagged: false`, partitions installation and tenant, audience `principal`, inputs `queryDigest` and `policyRevision`, TTL `query-cache-seconds` up to 60, consistency `installation`, `invalidationBoundSeconds` 15, `revocationSensitive: true`, tier `shared`. Only metric and objective results are cached; a refused or failing namespace is a miss |
 
 **Open reconciliations.** None blocks building against this contract with substitutes; each must be closed before the named real integration.
 
 | Item | Open point |
 |---|---|
-| Privacy, Legal Compliance, Policy | Publish constraint and procedure facets that cover monitoring actions, for `governance` |
-| Notifications, Workflow, Help, Localisation | Confirm `NoticePort`, procedure outcome and resource assembly once published |
+| Privacy, Policy | Publish constraint and procedure facets that cover monitoring actions, for `governance` |
+| Privacy, Scheduler | Their published contracts do not yet include the consumer side of the [Privacy binding](#privacy-monitoring-signal-binding-target-additive) or the general contribution named in [Scheduler signals](#scheduler-native-signals) |
+| Notifications, Workflow, Localisation | Confirm `NoticePort`, procedure outcome and translation workflow once published |
 | Reporting | Its `ReportSource` needs snapshot and watermark semantics that monitoring queries do not offer. Reporting can call the query operations through a host adapter; a native projection is a later compatible addition |
 | Producers | Each declares its source and instrument definitions |
 
@@ -798,7 +804,7 @@ Observer bound to authorised Scheduler native Health/reporting queries supplies 
 
 ## Privacy monitoring signal binding (target, additive)
 
-Bind signal-intake to the registered source 'privacy' using TelemetryProvider.recorder or submitTelemetry. A source registers only the operational instruments approved in Privacy's design: processing/read latency, queue depth, deadline risk, receipt reconciliation, release failures and dependency health; exact instrument name, unit, type and allowed dimension definitions are versioned, with current time and verified scope. Reject or drop unknown instrument, invalid/negative non-gauge quantity, undeclared unit, unauthorised scope, payload or identifying labels. Use owner-authorised recorder/submit context and actual received observation, not invented monitored health. Privacy supplies no subject, case or consent payload and no raw identifiers. A void local recording call is best-effort; failures surface as degraded status, no decision effect or claim of remote ingestion. Scope only genuine installation/tenant; no independent business state or evidence substitution.
+Bind signal-intake to the registered source 'privacy' using the `privacy` facet, `recorder('privacy')` or submitTelemetry. The facet follows the [recorder](#recorder) rules, except that it keeps the supplied `observedAt` (subject to the skew and late-data limits) and drops a value whose `unit` or `scope` does not match the registered instrument and source; `ownerGroupId` is the scope's `groupId`. A source registers only the operational instruments approved in Privacy's design: processing/read latency, queue depth, deadline risk, receipt reconciliation, release failures and dependency health; exact instrument name, unit, type and allowed dimension definitions are versioned, with current time and verified scope. Reject or drop unknown instrument, invalid/negative non-gauge quantity, undeclared unit, unauthorised scope, payload or identifying labels. Use owner-authorised recorder/submit context and actual received observation, not invented monitored health. Privacy supplies no subject, case or consent payload and no raw identifiers. A void local recording call is best-effort; failures surface as degraded status, no decision effect or claim of remote ingestion. Scope only genuine installation/tenant; no independent business state or evidence substitution.
 
 The following structural types are owned by this provider's public contract and need no reverse dependency on Privacy. Bind the declared facet to Privacy's matching consumer port. No context field is a credential: re-establish and check registered caller/workload, precise purpose, scope, resource, revision and expiry at the provider boundary. Reference revision is source-owned and opaque; UTC time is canonical. A verified result establishes only the observed provider fact (including verified negative states); expired, incomplete or contradictory results cannot support positive downstream use. All proposed exports are target specifications and do not claim implementation, operational acceptance or release. Existing signatures and compatibility versions remain unchanged; no alternate production fallback.
 

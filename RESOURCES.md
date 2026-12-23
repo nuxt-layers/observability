@@ -54,7 +54,7 @@ Informative record of the public contracts this contract was reconciled against.
 | configuration | Settings | [CONTRACT.md](https://github.com/nuxt-layers/configuration/blob/master/CONTRACT.md) |
 | audit | Evidence | [CONTRACT.md](https://github.com/nuxt-layers/audit/blob/master/CONTRACT.md) |
 | privacy | Constraints (partial facets) | [CONTRACT.md](https://github.com/nuxt-layers/privacy/blob/master/CONTRACT.md) |
-| legal-compliance | Constraints (partial facet) | [CONTRACT.md](https://github.com/nuxt-layers/legal-compliance/blob/master/CONTRACT.md) |
+| legal-compliance | Constraints | [CONTRACT.md](https://github.com/nuxt-layers/legal-compliance/blob/master/CONTRACT.md) |
 | policy | Governance (partial facet) | [CONTRACT.md](https://github.com/nuxt-layers/policy/blob/master/CONTRACT.md) |
 | logging | Diagnostics (proposed) | [CONTRACT.md](https://github.com/nuxt-layers/logging/blob/master/CONTRACT.md) |
 | message-queue | Event custody and measurements | [CONTRACT.md](https://github.com/nuxt-layers/message-queue/blob/master/CONTRACT.md) |
@@ -63,6 +63,7 @@ Informative record of the public contracts this contract was reconciled against.
 | scheduler | External trigger (partial facet) | [CONTRACT.md](https://github.com/nuxt-layers/scheduler/blob/master/CONTRACT.md) |
 | temporal-gateway | Example of a technical producer | [CONTRACT.md](https://github.com/nuxt-layers/temporal-gateway/blob/master/CONTRACT.md) |
 | theme-manager | Semantic theme | [CONTRACT.md](https://github.com/nuxt-layers/theme-manager/blob/master/CONTRACT.md) |
+| help | Native help contribution | [CONTRACT.md](https://github.com/nuxt-layers/help/blob/master/CONTRACT.md) |
 | ui | Components | [CONTRACT.md](https://github.com/nuxt-layers/ui/blob/master/CONTRACT.md) |
 
 ## Related conceptual designs
@@ -73,10 +74,8 @@ Informative: they explain provider intent where no complete public contract is p
 |---|---|---|
 | Notifications design | Notice delivery | [services-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/services/notifications/services-record.md) |
 | Workflow design | Procedure outcomes | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/workflow/capability-record.md) |
-| Help design | Help resolution | [presentation-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/presentation/help/presentation-record.md) |
 | Localisation design | Translation workflow | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/localisation/capability-record.md) |
 | Privacy design | Constraints | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/privacy/capability-record.md) |
-| Legal Compliance design | Constraints and holds | [capability-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/legal-compliance/capability-record.md) |
 | Scheduler design | Triggers | [services-record.md](https://github.com/nuxt-layers/architecture/blob/master/docs/services/scheduler/services-record.md) |
 
 ## Infrastructure
