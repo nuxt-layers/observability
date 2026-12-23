@@ -789,3 +789,36 @@ Verified through this contract only. No check has been run.
 | A13 | Compatible upgrades keep consumer code and history working |
 
 The design's criteria OBS-A01 to OBS-A13 give the full detail and gates.
+
+
+## Scheduler native signals
+
+Observer bound to authorised Scheduler native Health/reporting queries supplies qualified source health and declared versioned instruments to submitSourceHealth and submitTelemetry. Stable observationId, instrument/version and observedAt are from actual observation; backlog count, oldest due age, technical duration and outcome count only when complete/current. Partial/unknown values are missing, never zero; use health state and safe omissions instead. Labels use approved owner/handler/state tokens, no payload, source subject or exception. Receipt acceptance is telemetry intake only; no authority, domain completion or Audit custody. Scheduler remains independent of the downstream consumer. Optional scheduling of Observability's own bounded tasks uses Scheduler general Contribution with exact scope and owner-provided eligibility/classification; no reverse package dependency.
+
+
+## Privacy monitoring signal binding (target, additive)
+
+Bind signal-intake to the registered source 'privacy' using TelemetryProvider.recorder or submitTelemetry. A source registers only the operational instruments approved in Privacy's design: processing/read latency, queue depth, deadline risk, receipt reconciliation, release failures and dependency health; exact instrument name, unit, type and allowed dimension definitions are versioned, with current time and verified scope. Reject or drop unknown instrument, invalid/negative non-gauge quantity, undeclared unit, unauthorised scope, payload or identifying labels. Use owner-authorised recorder/submit context and actual received observation, not invented monitored health. Privacy supplies no subject, case or consent payload and no raw identifiers. A void local recording call is best-effort; failures surface as degraded status, no decision effect or claim of remote ingestion. Scope only genuine installation/tenant; no independent business state or evidence substitution.
+
+The following structural types are owned by this provider's public contract and need no reverse dependency on Privacy. Bind the declared facet to Privacy's matching consumer port. No context field is a credential: re-establish and check registered caller/workload, precise purpose, scope, resource, revision and expiry at the provider boundary. Reference revision is source-owned and opaque; UTC time is canonical. A verified result establishes only the observed provider fact (including verified negative states); expired, incomplete or contradictory results cannot support positive downstream use. All proposed exports are target specifications and do not claim implementation, operational acceptance or release. Existing signatures and compatibility versions remain unchanged; no alternate production fallback.
+
+```ts
+export namespace PrivacyBinding {
+  export type Identifier = string
+  export type Instant = string
+  export type Scope = { installationId: Identifier; kind: 'installation' }
+    | { installationId: Identifier; kind: 'tenant'; tenantId: Identifier; ownerGroupId: Identifier }
+  export type SourceRef = { owner: string; type: string; id: Identifier; scope: Scope; revision?: string }
+  export type Authority = { scope: Scope; controller: SourceRef; actor: SourceRef;
+    purpose: string; assurance?: SourceRef; correlationId: Identifier; deadline: Instant;
+    kind: 'person'|'representative'|'guest'|'workload'|'public-intake'; proof?: SourceRef }
+  export type ExternalResult<T> = { status:'verified'; value:T; source:SourceRef;
+    observedAt:Instant; validUntil:Instant; revision:string } |
+    { status:'refused'|'unknown'|'unavailable'; code:string }
+  export interface PrivacySignalsPort {
+    record(x:{name:string; value:number; unit:string; observedAt:Instant; scope:Scope}):void
+  }
+}
+```
+
+The composed provider exposes the matching PrivacyBinding interface via its server-only `privacy` facet (or typed binding adapter for direct-source composition). Only authorised registered owner operations are admitted. Provider-specific data and receipts remain provider-owned; mapping must preserve all negative and uncertain outcomes. Independent substitutes assert exact reference/scope/identity, refusal, stale/unknown evidence and idempotency where applicable; production activation requires accepted compatible implementation and evidence.
