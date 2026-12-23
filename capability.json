@@ -1,0 +1,324 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/observability",
+  "version": "0.0.0",
+  "classification": "platform",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Observability",
+      "contractVersion": "1",
+      "interfaces": [
+        "signal-intake",
+        "health-evaluation",
+        "alert-management",
+        "monitoring-query",
+        "monitoring-administration",
+        "data-lifecycle",
+        "monitoring-events",
+        "monitoring-workers",
+        "monitoring-http",
+        "monitoring-errors",
+        "monitoring-presentation",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "durations-and-intervals",
+        "temporal-interchange"
+      ],
+      "purpose": "Time, windows, durations and interchange."
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Source error catalogue and safe projection."
+    },
+    {
+      "capability": "UuidGenerator",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid"
+      ],
+      "purpose": "Identifiers issued by Observability."
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "content-digests"
+      ],
+      "purpose": "Request, observation and package digests."
+    },
+    {
+      "capability": "Authentication",
+      "contractVersion": "^2",
+      "optional": false,
+      "interfaces": [
+        "authentication-assertion"
+      ],
+      "purpose": "Verified callers and producers through host ports."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "^5",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Access decisions and permission registration."
+    },
+    {
+      "capability": "IamIntegration",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "caller-resolution"
+      ],
+      "purpose": "Caller resolution where the host composes the IAM suite."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^2",
+      "optional": true,
+      "interfaces": [
+        "effective-settings",
+        "setting-declaration",
+        "setting-change"
+      ],
+      "purpose": "Required in operational mode for effective settings and changes."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Required for operational protected effects and disclosure."
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "retention-coordination",
+        "disclosure-constraint"
+      ],
+      "purpose": "Applicable privacy constraints; affected operations refuse without them."
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "qualified-constraint"
+      ],
+      "purpose": "Applicable legal constraints; affected operations refuse without them."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Source-owned diagnostics."
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "Committed event transport when enabled."
+    },
+    {
+      "capability": "Notifications",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "notice-intake",
+        "delivery-status"
+      ],
+      "purpose": "Alert notices when enabled."
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "cache-read",
+        "cache-write",
+        "cache-invalidation"
+      ],
+      "purpose": "Derived query cache."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "schedule-registration"
+      ],
+      "purpose": "External trigger of due work."
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "approval-outcome"
+      ],
+      "purpose": "Required procedure outcomes."
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Theme for enabled screens."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Components for enabled screens."
+    },
+    {
+      "capability": "Help",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "contextual-help"
+      ],
+      "purpose": "Contextual guidance resolution."
+    },
+    {
+      "capability": "Localisation",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "translation-request"
+      ],
+      "purpose": "Translation workflow."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./server",
+    "./testing",
+    "./tailwind.css",
+    "./i18n/en-GB.json"
+  ],
+  "ports": [
+    {
+      "port": "database",
+      "optional": true,
+      "purpose": "Scoped PostgreSQL runtime pool; required in operational mode."
+    },
+    {
+      "port": "clock",
+      "optional": false,
+      "purpose": "Server time."
+    },
+    {
+      "port": "timeAssurance",
+      "optional": false,
+      "purpose": "Qualified UTC evidence."
+    },
+    {
+      "port": "resolveCaller",
+      "optional": false,
+      "purpose": "Verified caller of HTTP requests."
+    },
+    {
+      "port": "resolveProducer",
+      "optional": false,
+      "purpose": "Verified producer identity of a recorder."
+    },
+    {
+      "port": "decide",
+      "optional": false,
+      "purpose": "Access decisions, failing closed."
+    },
+    {
+      "port": "digest",
+      "optional": false,
+      "purpose": "Approved digest policy and authority."
+    },
+    {
+      "port": "settings",
+      "optional": true,
+      "purpose": "Effective settings and changes; required in operational mode."
+    },
+    {
+      "port": "evidence",
+      "optional": true,
+      "purpose": "Accountable evidence; required in operational mode."
+    },
+    {
+      "port": "governance",
+      "optional": true,
+      "purpose": "Constraints and procedure; required where an operation needs them."
+    },
+    {
+      "port": "diagnostics",
+      "optional": true,
+      "purpose": "Diagnostic intake."
+    },
+    {
+      "port": "events",
+      "optional": true,
+      "purpose": "Event transport."
+    },
+    {
+      "port": "notices",
+      "optional": true,
+      "purpose": "Alert notice delivery."
+    },
+    {
+      "port": "cache",
+      "optional": true,
+      "purpose": "Query cache."
+    },
+    {
+      "port": "providers",
+      "optional": true,
+      "purpose": "Approved external telemetry providers."
+    }
+  ],
+  "integration": {
+    "contract": "CONTRACT.md is the target contract; nothing is implemented or released.",
+    "composition": "The host passes ports to composeObservability; see CONTRACT.md.",
+    "persistence": "Observability owns the observability schema (ADR-0002)."
+  }
+}

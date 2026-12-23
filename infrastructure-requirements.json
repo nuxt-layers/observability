@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "artefact": "observability",
+  "requirements": [
+    {
+      "id": "application-postgresql",
+      "kind": "database",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "PostgreSQL 18; pg-compatible pool; schema observability; separate migration and runtime roles; row-level security where supported. Required in operational mode; diagnostic mode uses no database.",
+      "optional": false,
+      "failureBehavior": "No in-memory substitute; operations answer store-unavailable and nothing is reported as accepted until committed."
+    },
+    {
+      "id": "host-utc-assurance",
+      "kind": "utc-synchronisation",
+      "port": "timeAssurance",
+      "contract": "CONTRACT.md",
+      "compatibility": "Host-supplied qualified UTC evidence with observation time and stated uncertainty; no direct time-protocol client.",
+      "optional": false,
+      "failureBehavior": "Affected results are qualified or unknown, time-dependent effects are refused and no expiry is inferred."
+    },
+    {
+      "id": "https-ingress",
+      "kind": "https-ingress",
+      "port": "createObservabilityHttpHandler",
+      "contract": "CONTRACT.md",
+      "compatibility": "HTTPS termination for the /api/observability/v1 routes and screens, preserving origin for cross-site request protection.",
+      "optional": true,
+      "failureBehavior": "Remote clients cannot reach the HTTP surface; no plain-text exposure.",
+      "absenceBehavior": "Server-side functions and recorders only."
+    },
+    {
+      "id": "external-telemetry-destination",
+      "kind": "telemetry-export",
+      "port": "providers",
+      "contract": "CONTRACT.md",
+      "compatibility": "Operator-approved provider binding with encryption, scoped credentials, stated data fidelity and residency, staged outcomes and withdrawal.",
+      "optional": true,
+      "failureBehavior": "Export stops or stays unconfirmed; local monitoring continues and no other provider is substituted.",
+      "absenceBehavior": "Native monitoring only; nothing is exported."
+    }
+  ]
+}
