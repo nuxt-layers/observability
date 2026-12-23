@@ -735,8 +735,10 @@ Observability imports only Clock, Error Normalisation, UUID Generator and Crypto
 | Authentication, Authorisation, IAM Integration | Consumes caller and decisions through `resolveCaller`, `resolveProducer`, `decide` | Published target |
 | Configuration, Audit | Consumes settings; submits evidence | Published target |
 | Legal Compliance | Consumes constraints through `governance` | Published target |
-| Privacy, Policy | Consumes constraints and procedure through `governance` | Partial facets only |
-| Logging, Message Queue, Caching, Scheduler | Optional diagnostics, transport, cache, external trigger of `tasks` | Published target, some proposed or partial |
+| Privacy | Consumes constraints through `governance`; its signals bind to the `privacy` facet | Published target; no constraint facet for monitoring actions |
+| Policy | Consumes procedure through `governance` | Partial facets only |
+| Logging, Message Queue, Caching | Optional diagnostics, transport and cache | Published target, some proposed or partial |
+| Scheduler | Optional trigger of `tasks`; publishes health and instruments to Observability | Published target |
 | Help | Contributes native help | Published target |
 | Notifications, Workflow, Localisation | Optional notices, procedure and translation | Not published |
 | Theme Manager, shared UI | Optional presentation | Published |
@@ -754,6 +756,7 @@ Host adapters, within the composition limit. None has been verified against an i
 | Message Queue | `handoff` builds an `MqClaim`: producer `observability`, `eventId`, resource `{owner: 'observability', type: aggregate.type, id: aggregate.id}`, scope as for Audit with the owning group. `verifyCommitted` uses `outbox.verify`; its checkpoint calls `outbox.checkpoint` with the custody ID. Accepted or duplicate custody is `accepted` |
 | Legal Compliance | `governance.constraints` calls `getQualifiedConstraints` with the action, subject and time. `permitted` is `permitted`, `restricted` is `refused`, indeterminate or unavailable is `unknown`; an active hold sets `holdActive`. Its `measurements` port maps to a recorder as Audit's does |
 | Help | The package ships `help/manifest.json` (schema version 1) and topic files, exports `./help/*` and declares two entries in the package `resources` array, `native-help` and `interface-messages`, each with namespace `observability`, its schema version, release, location, locales and `access: 'protected'`. No dependency on Help |
+| Scheduler | The host may register `evaluate`, `retention` and `readiness` through a Scheduler `Contribution` with owner `observability`, calling `run()` from each task and supplying the caller and result classification Scheduler requires. It runs `relay`, `delivery` and `recovery` from its own timer through `executeDueWork` or `tasks()` |
 | Caching | `observabilityCacheContribution` (from `/contracts`) declares `observability.queries`, revision 1: classification `confidential`, `subjectTagged: false`, partitions installation and tenant, audience `principal`, inputs `queryDigest` and `policyRevision`, TTL `query-cache-seconds` up to 60, consistency `installation`, `invalidationBoundSeconds` 15, `revocationSensitive: true`, tier `shared`. Only metric and objective results are cached; a refused or failing namespace is a miss |
 
 **Open reconciliations.** None blocks building against this contract with substitutes; each must be closed before the named real integration.
@@ -761,7 +764,7 @@ Host adapters, within the composition limit. None has been verified against an i
 | Item | Open point |
 |---|---|
 | Privacy, Policy | Publish constraint and procedure facets that cover monitoring actions, for `governance` |
-| Privacy, Scheduler | Their published contracts do not yet include the consumer side of the [Privacy binding](#privacy-monitoring-signal-binding-target-additive) or the general contribution named in [Scheduler signals](#scheduler-native-signals) |
+| Scheduler | Its minimum interval is 60 seconds, so it cannot drive `relay`, `delivery` or `recovery` (at most every 30 seconds) |
 | Notifications, Workflow, Localisation | Confirm `NoticePort`, procedure outcome and translation workflow once published |
 | Reporting | Its `ReportSource` needs snapshot and watermark semantics that monitoring queries do not offer. Reporting can call the query operations through a host adapter; a native projection is a later compatible addition |
 | Producers | Each declares its source and instrument definitions |
