@@ -302,7 +302,7 @@ type InstrumentDefinition = {
   | { kind: 'span'; operations: readonly { name: string; spanKind: SpanKind }[]; attributes: Readonly<Record<string, LabelRule>> })
 type Instrument = InstrumentDefinition & { scope: Scope; version: number; revision: number; activeFrom: Instant; activeUntil?: Instant }
 
-type TelemetryBatch = { sourceId: Token; schemaVersion: 1; observations?: readonly Observation[]; spans?: readonly Span[] }
+type TelemetryBatch = { requestId?: Id; sourceId: Token; schemaVersion: 1; observations?: readonly Observation[]; spans?: readonly Span[] }
 type Observation = {
   observationId: Id; instrumentId: Token; instrumentVersion: number; observedAt: Instant
   labels?: Readonly<Record<string, string>>; sequence?: { epoch: Id; position: number }  // required if cumulative
@@ -317,7 +317,7 @@ type Span = {
   durationMs: number; status: 'unset' | 'ok' | 'error'; errorCode?: string
   attributes?: Readonly<Record<string, string>>; sampling?: { probability: number }
 }
-type SourceHealthInput = { sourceId: Token; observationId: Id; observedAt: Instant
+type SourceHealthInput = { requestId?: Id; sourceId: Token; observationId: Id; observedAt: Instant
   readiness: 'ready' | 'not-ready' | 'unknown'; availability: 'available' | 'degraded' | 'unavailable' | 'unknown'
   indicators?: Partial<Record<'backlog' | 'drops' | 'capacityRatio' | 'delayMs' | 'failures', number>>
   coverage?: number; evidenceRef?: ResourceRef }
@@ -329,7 +329,7 @@ type ItemOutcome = 'accepted' | 'duplicate' | 'sampled' | 'rejected' | 'limited'
 type Receipt = { receiptId: Id; state: 'committed' | 'pending' | 'unconfirmed'; recordedAt: Instant; batch?: BatchReceipt }
 ```
 
-The receipt ID of a batch is its `correlationId` when supplied, otherwise an issued ID. Retry a batch with the same observation IDs. `getReceipt` returns only the caller's own receipts.
+The receipt ID of a submission is its `requestId`, or an issued ID when none is supplied; supply one to reconcile a lost acknowledgement. Reusing it with other content is `identity-conflict`. Retry with the same `requestId` and observation IDs. `getReceipt` returns only the caller's own receipts.
 
 ### Recorder
 
