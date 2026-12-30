@@ -1,0 +1,414 @@
+{
+  "schemaVersion": 1,
+  "profile": "conceptual",
+  "id": "observability",
+  "name": "Observability",
+  "description": "Owns technical metrics, traces, monitoring coverage, SLI/SLO evaluation and alert lifecycle; not source business outcomes or incident remediation.",
+  "kind": "service",
+  "subtype": "service",
+  "classification": "platform",
+  "ownership": "technical",
+  "designRecord": "docs/services/observability/services-record.md",
+  "provides": [
+    {
+      "id": "signal-intake",
+      "type": "service",
+      "description": "signal intake within the stated ownership boundary."
+    },
+    {
+      "id": "health-evaluation",
+      "type": "service",
+      "description": "health evaluation within the stated ownership boundary."
+    },
+    {
+      "id": "alert-management",
+      "type": "service",
+      "description": "alert management within the stated ownership boundary."
+    },
+    {
+      "id": "monitoring-query",
+      "type": "service",
+      "description": "monitoring query within the stated ownership boundary."
+    },
+    {
+      "id": "monitoring-administration",
+      "type": "command",
+      "description": "Versioned definitions, rules, settings proposals and maintenance controls."
+    },
+    {
+      "id": "data-lifecycle",
+      "type": "command",
+      "description": "Authorised portability, preservation, disposition and recovery operations."
+    },
+    {
+      "id": "monitoring-events",
+      "type": "event",
+      "description": "Committed versioned monitoring transitions and source outbox."
+    },
+    {
+      "id": "monitoring-workers",
+      "type": "service",
+      "description": "Bounded technical work, checkpoints and event relay."
+    },
+    {
+      "id": "monitoring-http",
+      "type": "http-api",
+      "description": "Protected typed-operation transport mappings."
+    },
+    {
+      "id": "monitoring-errors",
+      "type": "errors",
+      "description": "Stable source-owned monitoring errors and safe result qualifications."
+    },
+    {
+      "id": "monitoring-presentation",
+      "type": "presentation",
+      "description": "Optional accessible operational workspace."
+    },
+    {
+      "id": "help-resources",
+      "type": "data",
+      "description": "Source-owned native guidance and contextual resources."
+    },
+    {
+      "id": "internationalisation-resources",
+      "type": "data",
+      "description": "Source-owned interface messages and localisation declarations."
+    }
+  ],
+  "requires": [
+    {
+      "id": "clock",
+      "interface": "current-time",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Trusted wall time and observation quality."
+    },
+    {
+      "id": "clock",
+      "interface": "durations-and-intervals",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Elapsed duration and window semantics."
+    },
+    {
+      "id": "clock",
+      "interface": "temporal-interchange",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Canonical temporal interchange."
+    },
+    {
+      "id": "error-normalisation",
+      "interface": "normalise-error",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Source error projection."
+    },
+    {
+      "id": "random-signature",
+      "interface": "generate-uuid",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Identifiers issued by Observability."
+    },
+    {
+      "id": "cryptographic",
+      "interface": "content-digests",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Request, observation and package digests for deduplication and integrity."
+    },
+    {
+      "id": "authentication",
+      "interface": "authentication-assertion",
+      "optional": false,
+      "scope": "All protected operations",
+      "rationale": "Trusted producer and caller identity."
+    },
+    {
+      "id": "authorisation",
+      "interface": "access-decision",
+      "optional": false,
+      "scope": "All protected operations",
+      "rationale": "Current scoped access decisions."
+    },
+    {
+      "id": "iam-integration",
+      "interface": "caller-resolution",
+      "optional": true,
+      "scope": "Host-selected IAM composition",
+      "rationale": "Trusted caller resolution through suite.",
+      "absenceMode": "Host supplies equivalent conforming trusted caller authority."
+    },
+    {
+      "id": "configuration",
+      "interface": "effective-settings",
+      "optional": true,
+      "scope": "Operational mode",
+      "rationale": "Required effective settings authority in operational mode.",
+      "absenceMode": "Restricted diagnostic mode uses fixed validated host policy; operational mode refuses missing required authority."
+    },
+    {
+      "id": "configuration",
+      "interface": "setting-declaration",
+      "optional": true,
+      "scope": "Operational mode",
+      "rationale": "Register source-owned settings.",
+      "absenceMode": "Restricted diagnostic mode uses fixed validated definitions."
+    },
+    {
+      "id": "configuration",
+      "interface": "setting-change",
+      "optional": true,
+      "scope": "Operational mode",
+      "rationale": "Governed settings change.",
+      "absenceMode": "No settings changes in diagnostic mode."
+    },
+    {
+      "id": "audit",
+      "interface": "evidence-intake",
+      "optional": true,
+      "scope": "Protected operational effects and disclosure",
+      "rationale": "Mandatory independent accountable evidence for affected operations.",
+      "absenceMode": "Refuse or hold effects requiring unavailable evidence; diagnostic mode has no such controls."
+    },
+    {
+      "id": "privacy",
+      "interface": "retention-coordination",
+      "optional": true,
+      "scope": "Applicable privacy obligations",
+      "rationale": "Authoritative retention constraints.",
+      "absenceMode": "Refuse affected operations without required authority."
+    },
+    {
+      "id": "privacy",
+      "interface": "disclosure-constraint",
+      "optional": true,
+      "scope": "Applicable privacy obligations",
+      "rationale": "Authoritative disclosure constraints.",
+      "absenceMode": "Refuse affected disclosure without required authority."
+    },
+    {
+      "id": "legal-compliance",
+      "interface": "qualified-constraint",
+      "optional": true,
+      "scope": "Applicable legal obligations",
+      "rationale": "Authoritative legal constraints.",
+      "absenceMode": "Refuse affected operations without required authority."
+    },
+    {
+      "id": "logging",
+      "interface": "diagnostic-intake",
+      "optional": true,
+      "scope": "Selected diagnostic sink",
+      "rationale": "Source-owned operational diagnostics.",
+      "absenceMode": "Bounded local counters; no sink receipt claim."
+    },
+    {
+      "id": "message-queue",
+      "interface": "message-handoff",
+      "optional": true,
+      "scope": "Enabled committed event transport",
+      "rationale": "Transport of committed outbox events.",
+      "absenceMode": "Native alerts remain available; pending events remain qualified."
+    },
+    {
+      "id": "notifications",
+      "interface": "notice-intake",
+      "optional": true,
+      "scope": "Enabled alert delivery",
+      "rationale": "Alert intent hand-off.",
+      "absenceMode": "Alert remains queryable; delivery not requested or blocked."
+    },
+    {
+      "id": "notifications",
+      "interface": "delivery-status",
+      "optional": true,
+      "scope": "Enabled alert delivery",
+      "rationale": "Independent provider status.",
+      "absenceMode": "Unknown delivery if evidence absent."
+    },
+    {
+      "id": "caching",
+      "interface": "cache-read",
+      "optional": true,
+      "scope": "Selected query caching",
+      "rationale": "Authorised derived query cache.",
+      "absenceMode": "Bounded authoritative queries."
+    },
+    {
+      "id": "caching",
+      "interface": "cache-write",
+      "optional": true,
+      "scope": "Selected query caching",
+      "rationale": "Scoped derived cache population.",
+      "absenceMode": "Bounded authoritative queries."
+    },
+    {
+      "id": "caching",
+      "interface": "cache-invalidation",
+      "optional": true,
+      "scope": "Selected query caching",
+      "rationale": "Invalidate affected derived views.",
+      "absenceMode": "Disable caching if invalidation cannot be assured."
+    },
+    {
+      "id": "scheduler",
+      "interface": "schedule-registration",
+      "optional": true,
+      "scope": "Selected external trigger",
+      "rationale": "External initiation of source-owned work.",
+      "absenceMode": "Native technical worker routines."
+    },
+    {
+      "id": "workflow",
+      "interface": "approval-outcome",
+      "optional": true,
+      "scope": "Where required procedure is selected",
+      "rationale": "Independent procedure outcome.",
+      "absenceMode": "Refuse affected effect if required completion is absent."
+    },
+    {
+      "id": "theme-manager",
+      "interface": "effective-theme",
+      "optional": true,
+      "scope": "Enabled workspace",
+      "rationale": "Required theme authority for presentation.",
+      "absenceMode": "Headless service only."
+    },
+    {
+      "id": "ui",
+      "interface": "component-library",
+      "optional": true,
+      "scope": "Enabled workspace",
+      "rationale": "Required shared presentation components.",
+      "absenceMode": "Headless service only."
+    },
+    {
+      "id": "help",
+      "interface": "contextual-help",
+      "optional": true,
+      "scope": "Selected Help resolution",
+      "rationale": "Contextual native guidance.",
+      "absenceMode": "Native resources and essential instructions remain available."
+    },
+    {
+      "id": "localisation",
+      "interface": "translation-request",
+      "optional": true,
+      "scope": "Selected translation workflow",
+      "rationale": "Source-owned translation coordination.",
+      "absenceMode": "Initial approved en-GB resources remain available."
+    }
+  ],
+  "relationships": [
+    {
+      "target": "logging",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "clock",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "notifications",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "reporting",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "audit",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "message-queue",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "scheduler",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "workflow",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "caching",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "site-hosting",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "configuration",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "authentication",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "authorisation",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "privacy",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "legal-compliance",
+      "type": "information-exchange",
+      "rationale": "Scoped source-owned facts or qualified public cooperation; see canonical design."
+    },
+    {
+      "target": "random-signature",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "cryptographic",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    }
+  ],
+  "governingDecisions": [
+    "ADR-0001",
+    "ADR-0002",
+    "ADR-0006",
+    "ADR-0008",
+    "ADR-0009",
+    "ADR-0011",
+    "ADR-0012",
+    "ADR-0016",
+    "ADR-0018",
+    "ADR-0019",
+    "ADR-0022"
+  ],
+  "unresolvedRelationships": [],
+  "presentation": "optional",
+  "implementation": [
+    "typescript"
+  ],
+  "deployment": [
+    "in-process",
+    "worker"
+  ]
+}
